@@ -1,0 +1,785 @@
+-- =============================================
+-- LTDC FLOAT UI - MODERNO (BASE LIMPIA)
+-- Burbuja + Menú + Switches + Sistema de comandos
+-- =============================================
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local gui = Instance.new("ScreenGui", game.CoreGui)
+gui.Name = "LTDC_UI"
+
+-- =============================================
+-- 🔵 BURBUJA FLOTANTE
+-- =============================================
+
+local bubble = Instance.new("TextButton")
+bubble.Size = UDim2.new(0, 60, 0, 60)
+bubble.Position = UDim2.new(0.1, 0, 0.5, 0)
+bubble.BackgroundColor3 = Color3.fromRGB(0,0,0)
+bubble.Text = "ltdc"
+bubble.TextColor3 = Color3.fromRGB(255,255,255)
+bubble.Font = Enum.Font.GothamBold
+bubble.TextSize = 14
+bubble.Parent = gui
+
+Instance.new("UICorner", bubble).CornerRadius = UDim.new(1,0)
+
+-- =============================================
+-- 🔥 DRAG SUAVE (SIN LAG)
+-- =============================================
+
+local dragging = false
+local dragStart
+local startPos
+
+bubble.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = bubble.Position
+	end
+end)
+
+bubble.InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.Touch then
+		local delta = input.Position - dragStart
+
+		bubble.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+bubble.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+-- =============================================
+-- 📦 MENÚ PRO DISEÑO NUEVO
+-- =============================================
+
+local menu = Instance.new("Frame")
+menu.Size = UDim2.new(0, 260, 0, 420)
+menu.AnchorPoint = Vector2.new(0.5, 0.5)
+menu.Position = UDim2.new(0.5, 0, 0.5, 0)
+menu.BackgroundColor3 = Color3.fromRGB(10,10,10)
+menu.Visible = false
+menu.Parent = gui
+
+Instance.new("UICorner", menu).CornerRadius = UDim.new(0,14)
+
+-- =============================================
+-- 🔴 HEADER (TÍTULO + BOTÓN X)
+-- =============================================
+
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1,0,0,40)
+header.BackgroundTransparency = 1
+header.Parent = menu
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,-40,1,0)
+title.Position = UDim2.new(0,10,0,0)
+title.BackgroundTransparency = 1
+title.Text = "Script Optimización V1"
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = header
+
+local close = Instance.new("TextButton")
+close.Size = UDim2.new(0,30,0,30)
+close.Position = UDim2.new(1,-35,0.5,-15)
+close.BackgroundColor3 = Color3.fromRGB(30,30,30)
+close.Text = "X"
+close.TextColor3 = Color3.fromRGB(255,255,255)
+close.Font = Enum.Font.GothamBold
+close.TextSize = 14
+close.Parent = header
+
+Instance.new("UICorner", close).CornerRadius = UDim.new(1,0)
+
+close.MouseButton1Click:Connect(function()
+	menu.Visible = false
+	bubble.Visible = true
+end)
+
+-- =============================================
+-- 📜 CONTENEDOR CENTRAL (LÍMITE)
+-- =============================================
+
+local container = Instance.new("Frame")
+container.Size = UDim2.new(1,-20,1,-90)
+container.Position = UDim2.new(0,10,0,45)
+container.BackgroundColor3 = Color3.fromRGB(15,15,15)
+container.Parent = menu
+
+Instance.new("UICorner", container).CornerRadius = UDim.new(0,10)
+
+-- =============================================
+-- 📜 SCROLL INTERNO
+-- =============================================
+
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Size = UDim2.new(1, -10, 1, -60)
+Scroll.Position = UDim2.new(0, 5, 0, 40)
+Scroll.BackgroundTransparency = 1
+Scroll.ScrollBarThickness = 0 -- quitamos el default
+Scroll.CanvasSize = UDim2.new(0,0,0,1000)
+Scroll.Parent = container
+
+local layout = Instance.new("UIListLayout")
+layout.Parent = Scroll
+layout.Padding = UDim.new(0,6)
+
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	Scroll.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y + 10)
+end)
+
+-- =============================================
+-- 🔴 SCROLL PERSONALIZADO (LÍNEA)
+-- =============================================
+
+local scrollBarBG = Instance.new("Frame")
+scrollBarBG.Size = UDim2.new(0,4,1,-10)
+scrollBarBG.Position = UDim2.new(1,-6,0,5)
+scrollBarBG.BackgroundColor3 = Color3.fromRGB(80,80,80)
+scrollBarBG.Parent = container
+
+Instance.new("UICorner", scrollBarBG).CornerRadius = UDim.new(1,0)
+
+local scrollBar = Instance.new("Frame")
+scrollBar.Size = UDim2.new(1,0,0.2,0)
+scrollBar.BackgroundColor3 = Color3.fromRGB(170,0,0)
+scrollBar.Parent = scrollBarBG
+
+Instance.new("UICorner", scrollBar).CornerRadius = UDim.new(1,0)
+
+-- mover scroll visual
+Scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+	local size = Scroll.CanvasSize.Y.Offset
+	local visible = Scroll.AbsoluteSize.Y
+	
+	if size <= visible then
+		scrollBar.Size = UDim2.new(1,0,1,0)
+	else
+		local ratio = visible / size
+		scrollBar.Size = UDim2.new(1,0,ratio,0)
+		
+		local pos = Scroll.CanvasPosition.Y / size
+		scrollBar.Position = UDim2.new(0,0,pos,0)
+	end
+end)
+
+-- =============================================
+-- 📝 FOOTER
+-- =============================================
+
+local footer = Instance.new("TextLabel")
+footer.Size = UDim2.new(1,0,0,30)
+footer.Position = UDim2.new(0,0,1,-30)
+footer.BackgroundTransparency = 1
+footer.Text = "Script hecho por ltdc"
+footer.TextColor3 = Color3.fromRGB(140,140,140)
+footer.Font = Enum.Font.Gotham
+footer.TextSize = 12
+footer.Parent = menu
+
+
+-- =============================================
+-- ⚙️ VARIABLES PARA LAS FUNCIONES
+-- =============================================
+
+local optimizacionActivada = false
+local contadorActivado = false
+local uiEscalaActivada = false
+local ocultarPrendasActivado = false
+
+local valoresGuardados = false
+local conexionOptimizacion = nil
+local FPSLabel = nil
+local renderConnection = nil
+local frameCount = 0
+local lastTime = tick()
+local uiScales = {}
+local factorEscalaUI = 1.2
+local estadosOriginalesPrendas = {}
+local limpiezaMemoriaActiva = false
+local eliminarParticulasActivo = false
+local reducirTexturasActivo = false
+local ultraLowActivo = false
+
+local conexionesMemoria = nil
+
+local valoresOriginales = {
+    GlobalShadows = nil,
+    Brightness = nil,
+    OutdoorAmbient = nil,
+    Ambient = nil,
+    Technology = nil,
+    QualityLevel = nil,
+    EfectosPost = {},
+    Materiales = {}
+}
+
+-- =============================================
+-- 🔧 FUNCIONES DE OPTIMIZACIÓN
+-- =============================================
+
+local function guardarValoresOriginales()
+    if valoresGuardados then return end
+    valoresGuardados = true
+
+    valoresOriginales.GlobalShadows = Lighting.GlobalShadows
+    valoresOriginales.Brightness = Lighting.Brightness
+    valoresOriginales.OutdoorAmbient = Lighting.OutdoorAmbient
+    valoresOriginales.Ambient = Lighting.Ambient
+    valoresOriginales.Technology = Lighting.Technology
+    
+    pcall(function()
+        valoresOriginales.QualityLevel = settings().Rendering.QualityLevel
+    end)
+    
+    for _, v in ipairs(Lighting:GetDescendants()) do
+        if v:IsA("BloomEffect") or v:IsA("BlurEffect") or v:IsA("ColorCorrectionEffect") or 
+           v:IsA("DepthOfFieldEffect") or v:IsA("SunRaysEffect") then
+            valoresOriginales.EfectosPost[v] = v.Enabled
+        end
+    end
+end
+
+local function revertirOptimizacion()
+    if valoresOriginales.GlobalShadows ~= nil then Lighting.GlobalShadows = valoresOriginales.GlobalShadows end
+    if valoresOriginales.Brightness ~= nil then Lighting.Brightness = valoresOriginales.Brightness end
+    if valoresOriginales.OutdoorAmbient ~= nil then Lighting.OutdoorAmbient = valoresOriginales.OutdoorAmbient end
+    if valoresOriginales.Ambient ~= nil then Lighting.Ambient = valoresOriginales.Ambient end
+    if valoresOriginales.Technology ~= nil then Lighting.Technology = valoresOriginales.Technology end
+    
+    pcall(function()
+        if valoresOriginales.QualityLevel then
+            settings().Rendering.QualityLevel = valoresOriginales.QualityLevel
+        end
+    end)
+
+    for v, estado in pairs(valoresOriginales.EfectosPost) do
+        if v and v.Parent then v.Enabled = estado end
+    end
+
+    for v, props in pairs(valoresOriginales.Materiales) do
+        if v and v.Parent then
+            v.Material = props.Material
+            v.Reflectance = props.Reflectance
+            v.CastShadow = props.CastShadow
+        end
+    end
+
+    if conexionOptimizacion then conexionOptimizacion:Disconnect() end
+end
+
+local function aplicarOptimizacion()
+    Lighting.GlobalShadows = false
+    Lighting.FogEnd = 100000
+    Lighting.ClockTime = 13
+    Lighting.Ambient = Color3.fromRGB(70,70,70)
+    Lighting.OutdoorAmbient = Color3.fromRGB(70,70,70)
+    Lighting.Technology = Enum.Technology.Compatibility
+
+    pcall(function()
+        settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+    end)
+
+    for _, v in ipairs(Lighting:GetDescendants()) do
+        if v:IsA("BloomEffect") or v:IsA("BlurEffect") or v:IsA("ColorCorrectionEffect") or 
+           v:IsA("DepthOfFieldEffect") or v:IsA("SunRaysEffect") then
+            v.Enabled = false
+        end
+    end
+
+    local function opt(v)
+        if v:IsA("BasePart") then
+            valoresOriginales.Materiales[v] = {
+                Material = v.Material,
+                Reflectance = v.Reflectance,
+                CastShadow = v.CastShadow
+            }
+            v.Material = Enum.Material.Plastic
+            v.Reflectance = 0
+            v.CastShadow = false
+        end
+    end
+
+    for _, v in ipairs(Workspace:GetDescendants()) do opt(v) end
+    conexionOptimizacion = Workspace.DescendantAdded:Connect(opt)
+end
+
+-- =============================================
+-- 📊 FUNCIONES FPS COUNTER
+-- =============================================
+
+local function crearFPS()
+    if FPSLabel then return end
+
+    local sg = Instance.new("ScreenGui", player.PlayerGui)
+    sg.Name = "FPSLabelGui"
+    FPSLabel = Instance.new("TextLabel", sg)
+    FPSLabel.Size = UDim2.new(0,140,0,45)
+    FPSLabel.Position = UDim2.new(1,-150,0,15)
+    FPSLabel.AnchorPoint = Vector2.new(1,0)
+    FPSLabel.BackgroundColor3 = Color3.fromRGB(20,20,35)
+    FPSLabel.BackgroundTransparency = 0.3
+    FPSLabel.TextColor3 = Color3.fromRGB(200,60,60)
+    FPSLabel.Font = Enum.Font.SourceSansBold
+    FPSLabel.TextSize = 28
+    Instance.new("UICorner", FPSLabel).CornerRadius = UDim.new(0,12)
+
+    renderConnection = RunService.RenderStepped:Connect(function()
+        if not contadorActivado then return end
+        frameCount += 1
+        local t = tick()
+        if t - lastTime >= 1 then
+            FPSLabel.Text = "FPS "..math.floor(frameCount / (t - lastTime))
+            frameCount = 0
+            lastTime = t
+        end
+    end)
+end
+
+local function destruirFPS()
+    if FPSLabel then 
+        local parent = FPSLabel.Parent
+        if parent then parent:Destroy() end
+        FPSLabel = nil
+    end
+    if renderConnection then 
+        renderConnection:Disconnect()
+        renderConnection = nil
+    end
+end
+
+-- =============================================
+-- 🖥️ FUNCIONES UI GRANDE (Pantalla)
+-- =============================================
+
+local function aplicarEscalaUI()
+    local playerGui = player:WaitForChild("PlayerGui")
+    
+    for _, guiObj in ipairs(playerGui:GetChildren()) do
+        if guiObj:IsA("ScreenGui") and guiObj.Name ~= "LTDC_UI" and guiObj.Name ~= "FPSLabelGui" then
+            local uiScale = guiObj:FindFirstChild("UIScale")
+            if not uiScale then
+                uiScale = Instance.new("UIScale")
+                uiScale.Name = "UIScale"
+                uiScale.Parent = guiObj
+                uiScales[guiObj] = uiScale
+            end
+            uiScale.Scale = factorEscalaUI
+            guiObj.IgnoreGuiInset = true
+        end
+    end
+end
+
+local function revertirEscalaUI()
+    local playerGui = player:WaitForChild("PlayerGui")
+    
+    for _, guiObj in ipairs(playerGui:GetChildren()) do
+        if guiObj:IsA("ScreenGui") then
+            local uiScale = guiObj:FindFirstChild("UIScale")
+            if uiScale then
+                uiScale.Scale = 1
+            end
+            guiObj.IgnoreGuiInset = false
+        end
+    end
+end
+
+local function conectarNuevasGUIs()
+    local playerGui = player:WaitForChild("PlayerGui")
+    
+    playerGui.ChildAdded:Connect(function(guiObj)
+        if guiObj:IsA("ScreenGui") and uiEscalaActivada and guiObj.Name ~= "LTDC_UI" and guiObj.Name ~= "FPSLabelGui" then
+            task.wait(0.1)
+            local uiScale = Instance.new("UIScale")
+            uiScale.Name = "UIScale"
+            uiScale.Scale = factorEscalaUI
+            uiScale.Parent = guiObj
+            uiScales[guiObj] = uiScale
+            guiObj.IgnoreGuiInset = true
+        end
+    end)
+end
+
+-- =============================================
+-- 👕 FUNCIONES OCULTAR PRENDAS
+-- =============================================
+
+local function esAmigo(jugador)
+    if jugador == player then return true end
+    local isFriend = false
+    pcall(function()
+        isFriend = player:IsFriendsWith(jugador.UserId)
+    end)
+    return isFriend
+end
+
+local function ocultarPrendasPersonaje(character)
+    if not character or not character:IsA("Model") then return end
+    
+    for _, obj in ipairs(character:GetChildren()) do
+        if obj:IsA("Accessory") or obj:IsA("Hat") or obj:IsA("Shirt") or obj:IsA("Pants") or obj:IsA("ShirtGraphic") then
+            if estadosOriginalesPrendas[obj] == nil then
+                estadosOriginalesPrendas[obj] = { Parent = obj.Parent }
+            end
+            obj.Parent = nil
+        elseif obj:IsA("Accessory") then
+            if estadosOriginalesPrendas[obj] == nil then
+                estadosOriginalesPrendas[obj] = { Parent = obj.Parent }
+            end
+            obj.Parent = nil
+        elseif obj:IsA("BasePart") and obj:FindFirstChild("Attachment") then
+            local accessoryParent = obj.Parent
+            if accessoryParent and (accessoryParent:IsA("Accessory") or accessoryParent:IsA("Model")) then
+                if estadosOriginalesPrendas[accessoryParent] == nil then
+                    estadosOriginalesPrendas[accessoryParent] = { Parent = accessoryParent.Parent }
+                end
+                accessoryParent.Parent = nil
+            end
+        end
+    end
+end
+
+local function restaurarPrendasPersonaje(character)
+    if not character then return end
+    for prenda, datos in pairs(estadosOriginalesPrendas) do
+        if prenda and not prenda.Parent then
+            pcall(function()
+                if datos.Parent and datos.Parent:IsA("Model") then
+                    prenda.Parent = datos.Parent
+                else
+                    prenda.Parent = character
+                end
+            end)
+        end
+    end
+end
+
+local function ocultarPrendas()
+    for _, jugador in ipairs(Players:GetPlayers()) do
+        if jugador ~= player and not esAmigo(jugador) then
+            local character = jugador.Character
+            if character then ocultarPrendasPersonaje(character) end
+        end
+    end
+end
+
+local function restaurarPrendas()
+    for _, jugador in ipairs(Players:GetPlayers()) do
+        local character = jugador.Character
+        if character then restaurarPrendasPersonaje(character) end
+    end
+    estadosOriginalesPrendas = {}
+end
+
+local function conectarEventosPrendas()
+    local function onPlayerAdded(jugador)
+        if jugador == player then return end
+        jugador.CharacterAdded:Connect(function(character)
+            task.wait(1)
+            if ocultarPrendasActivado and not esAmigo(jugador) then
+                ocultarPrendasPersonaje(character)
+            end
+        end)
+        if ocultarPrendasActivado and not esAmigo(jugador) then
+            local character = jugador.Character
+            if character then
+                task.wait(1)
+                ocultarPrendasPersonaje(character)
+            end
+        end
+    end
+    
+    for _, jugador in ipairs(Players:GetPlayers()) do onPlayerAdded(jugador) end
+    Players.PlayerAdded:Connect(onPlayerAdded)
+end
+
+-- =============================================
+-- 🧹 LIMPIEZA DE MEMORIA
+-- =============================================
+
+local function iniciarLimpiezaMemoria()
+	if conexionesMemoria then return end
+	
+	conexionesMemoria = task.spawn(function()
+		while limpiezaMemoriaActiva do
+			task.wait(10)
+			pcall(function()
+				collectgarbage("collect")
+			end)
+		end
+	end)
+end
+
+local function detenerLimpiezaMemoria()
+	limpiezaMemoriaActiva = false
+	conexionesMemoria = nil
+end
+
+-- =============================================
+-- ✨ ANIMACIONES UI
+-- =============================================
+
+local TweenService = game:GetService("TweenService")
+
+local function animarMenu(estado)
+	if estado then
+		menu.Size = UDim2.new(0,0,0,0)
+		menu.Visible = true
+		
+		TweenService:Create(menu, TweenInfo.new(0.25), {
+			Size = UDim2.new(0,260,0,420)
+		}):Play()
+	else
+		local tween = TweenService:Create(menu, TweenInfo.new(0.25), {
+			Size = UDim2.new(0,0,0,0)
+		})
+		tween:Play()
+		tween.Completed:Wait()
+		menu.Visible = false
+	end
+end
+
+-- Abrir / cerrar menú
+bubble.MouseButton1Click:Connect(function()
+	animarMenu(true)
+	bubble.Visible = false
+end)
+
+-- =============================================
+-- 🧠 FUNCIONES NUEVAS PRO
+-- =============================================
+
+local aiConexion
+local function activarAI()
+	aiConexion = RunService.RenderStepped:Connect(function()
+		local fps = Workspace:GetRealPhysicsFPS()
+		if fps < 25 then
+			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+		elseif fps > 50 then
+			settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
+		end
+	end)
+end
+
+local function desactivarAI()
+	if aiConexion then aiConexion:Disconnect() end
+end
+
+local function activarStaticWorld()
+	for _,v in ipairs(Workspace:GetDescendants()) do
+		if v:IsA("BasePart") then
+			v.AssemblyLinearVelocity = Vector3.zero
+			v.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+end
+
+local function desactivarStaticWorld() end
+
+local hiddenParts = {}
+local function activarPlayerOnly()
+	hiddenParts = {}
+	for _,v in ipairs(Workspace:GetDescendants()) do
+		if v:IsA("BasePart") and not v.Parent:FindFirstChild("Humanoid") then
+			hiddenParts[v] = v.Transparency
+			v.Transparency = 1
+		end
+	end
+end
+
+local function desactivarPlayerOnly()
+	for v,t in pairs(hiddenParts) do
+		if v and v.Parent then v.Transparency = t end
+	end
+end
+
+local memConexion
+local function activarMemoryGuard()
+	memConexion = RunService.Stepped:Connect(function()
+		if collectgarbage("count") > 300000 then
+			collectgarbage("collect")
+		end
+	end)
+end
+
+local function desactivarMemoryGuard()
+	if memConexion then memConexion:Disconnect() end
+end
+
+local function activarNetStabilizer()
+	settings().Network.IncomingReplicationLag = 0.05
+end
+
+local function desactivarNetStabilizer()
+	settings().Network.IncomingReplicationLag = 0.1
+end
+
+local sleepConexion
+local function activarDynamicSleep()
+	sleepConexion = RunService.Heartbeat:Connect(function()
+		task.wait(0.03)
+	end)
+end
+
+local function desactivarDynamicSleep()
+	if sleepConexion then sleepConexion:Disconnect() end
+end
+
+
+-- =============================================
+-- 🎛️ CREAR SWITCHES
+-- =============================================
+
+local function createToggle(name, callback)
+
+	local holder = Instance.new("Frame")
+	holder.Size = UDim2.new(1, -20, 0, 40)
+	holder.BackgroundTransparency = 1
+	holder.Parent = Scroll
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0.6, 0, 1, 0)
+	label.BackgroundTransparency = 1
+	label.Text = name
+	label.TextColor3 = Color3.fromRGB(255,255,255)
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 14
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = holder
+
+	local toggle = Instance.new("TextButton")
+	toggle.Size = UDim2.new(0, 60, 0, 25)
+	toggle.Position = UDim2.new(1, -65, 0.5, -12)
+	toggle.BackgroundColor3 = Color3.fromRGB(120,0,0)
+	toggle.Text = "OFF"
+	toggle.TextColor3 = Color3.fromRGB(255,255,255)
+	toggle.Font = Enum.Font.GothamBold
+	toggle.TextSize = 12
+	toggle.Parent = holder
+
+	Instance.new("UICorner", toggle).CornerRadius = UDim.new(1,0)
+
+	local state = false
+
+	toggle.MouseButton1Click:Connect(function()
+		state = not state
+
+		if state then
+			toggle.Text = "ON"
+			toggle.BackgroundColor3 = Color3.fromRGB(0,170,0)
+		else
+			toggle.Text = "OFF"
+			toggle.BackgroundColor3 = Color3.fromRGB(170,0,0)
+		end
+
+		callback(state)
+	end)
+end
+
+-- =============================================
+-- 🧩 OPCIONES CON FUNCIONES COMPLETAS
+-- =============================================
+
+createToggle("Optimización", function(state)
+	optimizacionActivada = state
+	if optimizacionActivada then 
+		guardarValoresOriginales()
+		aplicarOptimizacion()
+		print("⚡ Optimización ACTIVADA - Mejorando FPS")
+	else 
+		revertirOptimizacion()
+		print("⚡ Optimización DESACTIVADA - Configuración restaurada")
+	end
+end)
+
+createToggle("FPS", function(state)
+	contadorActivado = state
+	if contadorActivado then 
+		crearFPS()
+		print("📊 Contador FPS ACTIVADO")
+	else 
+		destruirFPS()
+		print("📊 Contador FPS DESACTIVADO")
+	end
+end)
+
+createToggle("Pantalla", function(state)
+	uiEscalaActivada = state
+	if uiEscalaActivada then 
+		aplicarEscalaUI()
+		conectarNuevasGUIs()
+		print("🔍 UI Grande ACTIVADA - Interfaz más grande")
+	else 
+		revertirEscalaUI()
+		print("🔍 UI Grande DESACTIVADA - Interfaz normal")
+	end
+end)
+
+createToggle("Prendas", function(state)
+	ocultarPrendasActivado = state
+	if ocultarPrendasActivado then
+		ocultarPrendas()
+		conectarEventosPrendas()
+		print("👕 Ocultar prendas ACTIVADO - Prendas de NO amigos ocultas")
+	else
+		restaurarPrendas()
+		print("👕 Ocultar prendas DESACTIVADO - Todas las prendas visibles")
+	end
+end)
+
+createToggle("Memoria", function(state)
+	limpiezaMemoriaActiva = state
+	if state then
+		iniciarLimpiezaMemoria()
+		print("🧹 Limpieza de memoria ACTIVADA")
+	else
+		detenerLimpiezaMemoria()
+		print("🧹 Limpieza de memoria DESACTIVADA")
+	end
+end)
+
+createToggle("AI Optimizer", function(state)
+	if state then activarAI() else desactivarAI() end
+end)
+
+createToggle("Static World", function(state)
+	if state then activarStaticWorld() else desactivarStaticWorld() end
+end)
+
+createToggle("Player Only", function(state)
+	if state then activarPlayerOnly() else desactivarPlayerOnly() end
+end)
+
+createToggle("Memory Guard", function(state)
+	if state then activarMemoryGuard() else desactivarMemoryGuard() end
+end)
+
+createToggle("Net Stabilizer", function(state)
+	if state then activarNetStabilizer() else desactivarNetStabilizer() end
+end)
+
+createToggle("Dynamic Sleep", function(state)
+	if state then activarDynamicSleep() else desactivarDynamicSleep() end
+end)
+
+
+print("✅ LTDC UI CARGADA - Script by ltdc")
